@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surgical NLP Pipeline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+  .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  .subtitle { color: #666; margin-bottom: 24px; font-size: 0.9rem; }
+
+  .card { background: #fff; border-radius: 8px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .card h2 { font-size: 1.1rem; margin-bottom: 16px; }
+
+  label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.85rem; }
+  select, input[type="file"] { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 12px; font-size: 0.9rem; }
+  .row { display: flex; gap: 16px; }
+  .row > div { flex: 1; }
+
+  .radio-group { display: flex; gap: 16px; margin-bottom: 16px; }
+  .radio-group label { font-weight: 400; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+  button { padding: 10px 24px; border: none; border-radius: 6px; font-size: 0.95rem; cursor: pointer; font-weight: 600; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+  .badge-idle { background: #e5e7eb; color: #6b7280; }
+  .badge-uploading { background: #dbeafe; color: #2563eb; }
+  .badge-running { background: #fef3c7; color: #d97706; }
+  .badge-completed { background: #d1fae5; color: #059669; }
+  .badge-failed { background: #fee2e2; color: #dc2626; }
+
+  #log-panel { background: #1e1e1e; color: #d4d4d4; font-family: 'Courier New', monospace; font-size: 0.8rem;
+    padding: 16px; border-radius: 6px; height: 400px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+
+  .file-list { list-style: none; }
+  .file-list li { padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .file-list li:last-child { border-bottom: none; }
+  .file-list a { color: #2563eb; text-decoration: none; font-weight: 500; }
+  .file-list .meta { color: #999; font-size: 0.8rem; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Surgical NLP Pipeline</h1>
+  <p class="subtitle">Upload files and run the multi-agent extraction + evaluation pipeline</p>
+
+  <!-- Upload Card -->
+  <div class="card">
+    <h2>1. Configure & Upload</h2>
+    <div class="row">
+      <div>
+        <label for="specialty">Specialty</label>
+        <select id="specialty"><option>Loading...</option></select>
+      </div>
+      <div>
+        <label>Dataset</label>
+        <div class="radio-group">
+          <label><input type="radio" name="dataset" value="both" checked> Both</label>
+          <label><input type="radio" name="dataset" value="mrma"> MRMA only</label>
+          <label><input type="radio" name="dataset" value="arma"> ARMA only</label>
+        </div>
+      </div>
+    </div>
+
+    <label for="gtts">GTTS Excel (.xlsx)</label>
+    <input type="file" id="gtts" accept=".xlsx,.xls">
+
+    <label for="arma-map">ARMA Mapping (.xlsx)</label>
+    <input type="file" id="arma-map" accept=".xlsx,.xls">
+
+    <label for="mrma-folder">MRMA Text Files (folder) <span style="color:#999;font-weight:400">— not needed for ARMA-only</span></label>
+    <input type="file" id="mrma-folder" webkitdirectory multiple>
+
+    <div style="display:flex; align-items:center; gap:12px; margin-top:8px;">
+      <button class="btn-primary" id="run-btn" onclick="uploadAndRun()">Upload & Run Pipeline</button>
+      <span id="status-badge" class="badge badge-idle">Idle</span>
+    </div>
+  </div>
+
+  <!-- Logs Card -->
+  <div class="card">
+    <h2>2. Live Logs</h2>
+    <div id="log-panel">Waiting for pipeline to start...</div>
+  </div>
+
+  <!-- Results Card -->
+  <div class="card hidden" id="results-card">
+    <h2>3. Output Files</h2>
+    <ul class="file-list" id="file-list"></ul>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let currentJobId = null;
+
+// Load specialties on page load
+async function loadSpecialties() {
+  try {
+    const res = await fetch(`${API}/api/specialties`);
+    const data = await res.json();
+    const sel = document.getElementById('specialty');
+    sel.innerHTML = data.specialties.map(s => `<option value="${s}">${s}</option>`).join('');
+  } catch (e) {
+    console.error('Failed to load specialties:', e);
+  }
+}
+loadSpecialties();
+
+function setBadge(status) {
+  const badge = document.getElementById('status-badge');
+  badge.className = `badge badge-${status}`;
+  badge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function appendLog(msg) {
+  const panel = document.getElementById('log-panel');
+  panel.textContent += msg + '\n';
+  panel.scrollTop = panel.scrollHeight;
+}
+
+async function uploadAndRun() {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  document.getElementById('log-panel').textContent = '';
+  document.getElementById('results-card').classList.add('hidden');
+
+  const specialty = document.getElementById('specialty').value;
+  const dataset = document.querySelector('input[name="dataset"]:checked').value;
+  const gtts = document.getElementById('gtts').files[0];
+  const armaMap = document.getElementById('arma-map').files[0];
+  const mrmaFiles = document.getElementById('mrma-folder').files;
+  const txtFiles = Array.from(mrmaFiles).filter(f => f.name.endsWith('.txt'));
+
+  if (!gtts || !armaMap) {
+    alert('Please select GTTS Excel and ARMA Mapping files.');
+    btn.disabled = false;
+    return;
+  }
+  if (dataset !== 'arma' && txtFiles.length === 0) {
+    alert('Please select MRMA Text Files folder (required for MRMA/Both).');
+    btn.disabled = false;
+    return;
+  }
+
+  // Step 1: Upload
+  setBadge('uploading');
+  appendLog(`[Upload] Uploading files to server (${txtFiles.length} .txt files)...`);
+
+  const formData = new FormData();
+  formData.append('specialty', specialty);
+  formData.append('gtts_excel', gtts);
+  formData.append('arma_mapping', armaMap);
+  for (const f of txtFiles) {
+    formData.append('mrma_files', f);
+  }
+
+  try {
+    const upRes = await fetch(`${API}/api/upload`, { method: 'POST', body: formData });
+    const upData = await upRes.json();
+    appendLog(`[Upload] Done: ${upData.mrma_text_files} MRMA text files uploaded`);
+  } catch (e) {
+    appendLog(`[Upload] FAILED: ${e.message}`);
+    setBadge('failed');
+    btn.disabled = false;
+    return;
+  }
+
+  // Step 2: Start pipeline
+  setBadge('running');
+  appendLog('[Pipeline] Starting...\n');
+
+  const runForm = new FormData();
+  runForm.append('specialty', specialty);
+  runForm.append('dataset', dataset);
+
+  try {
+    const runRes = await fetch(`${API}/api/run`, { method: 'POST', body: runForm });
+    const runData = await runRes.json();
+    currentJobId = runData.job_id;
+    appendLog(`[Pipeline] Job started: ${currentJobId}`);
+  } catch (e) {
+    appendLog(`[Pipeline] FAILED to start: ${e.message}`);
+    setBadge('failed');
+    btn.disabled = false;
+    return;
+  }
+
+  // Step 3: Connect WebSocket for logs
+  const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${wsProto}//${window.location.host}/ws/logs/${currentJobId}`);
+
+  ws.onmessage = (event) => {
+    if (event.data === '__DONE__') {
+      ws.close();
+      loadResults();
+      return;
+    }
+    appendLog(event.data);
+  };
+
+  ws.onerror = () => {
+    appendLog('[WebSocket] Connection error — falling back to polling');
+    pollStatus();
+  };
+
+  ws.onclose = () => {
+    btn.disabled = false;
+  };
+}
+
+async function loadResults() {
+  if (!currentJobId) return;
+  const res = await fetch(`${API}/api/jobs/${currentJobId}`);
+  const job = await res.json();
+
+  setBadge(job.status);
+
+  if (job.output_files && job.output_files.length > 0) {
+    const list = document.getElementById('file-list');
+    list.innerHTML = job.output_files.map(f =>
+      `<li>
+        <div>
+          <a href="${API}/api/download?path=${encodeURIComponent(f.path)}" target="_blank">${f.name}</a>
+          <span class="meta">${f.branch} &middot; ${f.size_kb} KB</span>
+        </div>
+      </li>`
+    ).join('');
+    document.getElementById('results-card').classList.remove('hidden');
+  }
+}
+
+async function pollStatus() {
+  if (!currentJobId) return;
+  const interval = setInterval(async () => {
+    const res = await fetch(`${API}/api/jobs/${currentJobId}`);
+    const job = await res.json();
+    setBadge(job.status);
+    if (job.status !== 'running') {
+      clearInterval(interval);
+      loadResults();
+      document.getElementById('run-btn').disabled = false;
+    }
+  }, 5000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+# ----- MY VERSION ---------------------
+datetime_format: "%Y-%m-%d %H:%M:%S"
+experiment_name: your_experiment_name_here
+
+models:
+  default: "gpt-4.1-2025-04-14"
+  experimental: "gpt-5-2025-08-07"
+  mini: "gpt-5-mini-2025-08-07"
+  nano: "gpt-5-nano-2025-08-07"
+  trying_gpt_5: "gpt-5.2"
+  mini_3: "gpt-4o-2024-11-20"
+
+specialty:
+  crs:
+    datasets:
+      auto_redacted:
+        gtts:
+          input: "/path/to/crs/auto_redacted/gtts/input"
+          output: "/path/to/crs/auto_redacted/gtts/output"
+        full:
+          input: "/path/to/crs/auto_redacted/full/input"
+          output: "/path/to/crs/auto_redacted/full/output"
+
+      manual_redacted:
+        gtts:
+          input: "/path/to/crs/manual_redacted/gtts/input"
+          output: "/path/to/crs/manual_redacted/gtts/output"
+
+        crs_gtts:
+          input: "/path/to/crs/manual_redacted/crs_gtts/input"
+          output: "/path/to/crs/manual_redacted/crs_gtts/output"
+
+  vascular:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/vascular/manual_redacted/gtts/input"
+          output: "/path/to/vascular/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/vascular/auto_redacted/gtts/input"
+          output: "/path/to/vascular/auto_redacted/gtts/output"
+
+  transplant:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/transplant/manual_redacted/gtts/input"
+          output: "/path/to/transplant/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/transplant/auto_redacted/gtts/input"
+          output: "/path/to/transplant/auto_redacted/gtts/output"
+
+  urology:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/urology/manual_redacted/gtts/input"
+          output: "/path/to/urology/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/urology/auto_redacted/gtts/input"
+          output: "/path/to/urology/auto_redacted/gtts/output"
+
+  obgyn:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/obgyn/manual_redacted/gtts/input"
+          output: "/path/to/obgyn/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/obgyn/auto_redacted/gtts/input"
+          output: "/path/to/obgyn/auto_redacted/gtts/output"
+
+  hpb:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/hpb/manual_redacted/gtts/input"
+          output: "/path/to/hpb/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/hpb/auto_redacted/gtts/input"
+          output: "/path/to/hpb/auto_redacted/gtts/output"
+
+  appendectomy:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/appendectomy/manual_redacted/gtts/input"
+          output: "/path/to/appendectomy/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/appendectomy/auto_redacted/gtts/input"
+          output: "/path/to/appendectomy/auto_redacted/gtts/output"
+
+  endocrine:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/endocrine/manual_redacted/gtts/input"
+          output: "/path/to/endocrine/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/endocrine/auto_redacted/gtts/input"
+          output: "/path/to/endocrine/auto_redacted/gtts/output"
+
+  esophagus-stomach:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/esophagus-stomach/manual_redacted/gtts/input"
+          output: "/path/to/esophagus-stomach/manual_redacted/gtts/output"
+
+      auto_redacted:
+        gtts:
+          input: "/path/to/esophagus-stomach/auto_redacted/gtts/input"
+          output: "/path/to/esophagus-stomach/auto_redacted/gtts/output"
+
+  esophagus-stomach-manual:
+    datasets:
+      manual_redacted:
+        gtts:
+          input: "/path/to/esophagus-stomach-manual/manual_redacted/gtts/input"
+          output: "/path/to/esophagus-stomach-manual/manual_redacted/gtts/output"
+
+
+auto_redacted_source_file: "/path/to/auto_redacted_source.xlsx"
+auto_redacted_sheet_name: "ARMA GTTS - SLIM"
+ground_truth_file: "/path/to/ground_truth.xlsx"
+ground_truth_sheet_name: "MRMA GTTS - SLIM"
